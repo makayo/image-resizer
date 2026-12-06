@@ -40,3 +40,27 @@ Open `http://localhost:5173` in your browser.
 ## License
 
 MIT
+
+## AD361 — Final Project
+
+### Testing Documentation
+
+| Deliverable | Report | Issue | Pull Request |
+|---|---|---|---|
+| Test Planning | [Test Plan](docs/TEST_PLAN.md) | [#1](../../issues/1) | [#4](../../pull/4) |
+| Static Testing and DEF-001 | [Documentation](../../pull/3) | [#2](../../issues/2) | [#3](../../pull/3) |
+| White-Box Testing | [Test Report](docs/WHITE_BOX_TEST_REPORT.md) | [#5](../../issues/5) | [#6](../../pull/6) |
+| Code Coverage | [Coverage Report](coverage/index.html) | [#5](../../issues/5) | [#6](../../pull/6) |
+
+### Project Tracking
+
+- [GitHub Issues](../../issues)
+- [Pull Requests](../../pulls)
+
+### Test Execution
+
+npm test
+
+npm run test:coverage
+
+
