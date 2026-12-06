@@ -4,9 +4,9 @@ AD361 Application Testing | Final Project
 
 - **Application:** Image Resizer
 - **GitHub Issue:** #5
-- **Branch:** `test/white-box-testing`
-- **Test Date:** November 30, 2026
-- **Status:** Preliminary — partner tests pending
+- **Branches:** `test/white-box-testing` (WB-01, WB-02), `test/white-box-branches` (WB-03, WB-04)
+- **Test Dates:** November 30, 2026 (WB-01, WB-02); December 5, 2026 (WB-03, WB-04)
+- **Status:** Complete
 
 ## 1. Test Scope
 
@@ -27,24 +27,24 @@ White-box testing evaluates the internal application logic in `src/App.jsx` usin
 | WB-02a | Byte formatting     | 512 B                                                | 512 B         | Pass    |
 | WB-02b | Kilobyte formatting | 2.0 KB                                               | 2.0 KB        | Pass    |
 | WB-02c | Megabyte formatting | 1.00 MB                                              | 1.00 MB       | Pass    |
-| WB-03  | Resize branch       | Dimensions reduced proportionally                    | Pending       | Pending |
-| WB-04  | No-resize branch    | Original dimensions preserved                        | Pending       | Pending |
+| WB-03  | Resize branch       | 2000×1000 image at 500 px drawn as 500×250            | 500×250       | Pass    |
+| WB-04  | No-resize branch    | 400×300 image at 500 px drawn as 400×300 (unchanged)  | 400×300       | Pass    |
 
 Automated test implementation: [`tests/App.test.jsx`](../tests/App.test.jsx).
 
 ## 4. Code Coverage
 
-Preliminary coverage measured using the V8 coverage provider.
+Final coverage measured using the V8 coverage provider.
 
 | Coverage Metric    | Result |
 | ------------------ | -----: |
 | Statement Coverage | 89.65% |
-| Branch Coverage    | 83.33% |
+| Branch Coverage    | 88.88% |
 | Function Coverage  | 63.63% |
 | Line Coverage      | 92.59% |
 
-- Test executions: 4
-- Passed: 4
+- Test executions: 6
+- Passed: 6
 - Failed: 0
 
 ### Coverage Evidence
@@ -55,7 +55,9 @@ Preliminary coverage measured using the V8 coverage provider.
 
 ### Uncovered Logic
 
-The preliminary coverage report identifies uncovered code within lines 96–159. Detailed uncovered statements and branches will be evaluated after the remaining partner tests are implemented.
+WB-03 and WB-04 raised branch coverage from 83.33% to 88.88% by exercising both outcomes of the resize condition `if (w > maxDim || h > maxDim)`. Statement and line coverage are unchanged because WB-01 already executed the resize statements; WB-03 adds assertions on the resulting dimensions, and WB-04 covers the false outcome.
+
+Remaining uncovered code (lines 96–159) consists of UI event handlers: drag-and-drop (`onDrop`, `onDragOver`), the drop-zone click, and the two slider `onChange` handlers. Remaining uncovered branches include rejecting a non-image file, `processImage` with no image loaded, and a `null` blob from `toBlob`. These are exercised through black-box testing.
 
 ### Loop Testing
 
@@ -74,9 +76,9 @@ npm run test:coverage
 
 ## 7. Conclusion
 
-All four preliminary automated test executions passed. Statement and branch coverage were successfully measured.
+All six automated test executions passed. Statement, branch and loop testing requirements are satisfied (loop testing not applicable).
 
-Final white-box testing results and coverage remain pending completion of WB-03 and WB-04.
+Final coverage: 89.65% statements, 88.88% branches, 63.63% functions, 92.59% lines.
 
 ## References
 
