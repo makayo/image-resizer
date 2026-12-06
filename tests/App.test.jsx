@@ -6,15 +6,19 @@ const drawImage = vi.fn();
 const mockUrl = "blob:resized-image";
 
 let outputBytes;
+let imageWidth;
+let imageHeight;
 
 beforeEach(() => {
   outputBytes = 512;
+  imageWidth = 800;
+  imageHeight = 600;
 
   vi.stubGlobal(
     "Image",
     class {
-      width = 800;
-      height = 600;
+      width = imageWidth;
+      height = imageHeight;
 
       set src(value) {
         this.source = value;
@@ -108,5 +112,33 @@ describe("White-box statement testing", () => {
         exact: false,
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("White-box branch testing", () => {
+  it("WB-03: resizes an image larger than the max dimension proportionally", async () => {
+    imageWidth = 2000;
+    imageHeight = 1000;
+
+    const container = await uploadAndResize();
+    const canvas = container.querySelector("canvas");
+
+    // Default max dimension is 500 px: 2000x1000 -> 500x250
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 500, 250);
+    expect(canvas.width).toBe(500);
+    expect(canvas.height).toBe(250);
+  });
+
+  it("WB-04: keeps the original size of an image within the max dimension", async () => {
+    imageWidth = 400;
+    imageHeight = 300;
+
+    const container = await uploadAndResize();
+    const canvas = container.querySelector("canvas");
+
+    // 400x300 fits within 500 px, so the resize branch is skipped
+    expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 400, 300);
+    expect(canvas.width).toBe(400);
+    expect(canvas.height).toBe(300);
   });
 });
