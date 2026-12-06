@@ -19,6 +19,7 @@ export default function ImageResizer() {
     const reader = new FileReader();
     reader.onload = (ev) => {
       setImage(ev.target.result);
+      setPreview(null);
       setDownloadUrl(null);
       setOutputSize(0);
     };
