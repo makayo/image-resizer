@@ -4,9 +4,9 @@ AD361 Application Testing | Final Project
 
 - **Application:** Image Resizer
 - **GitHub Issue:** #8
-- **Branch:** `test/black-box-testing`
-- **Test Date:** December 5, 2026
-- **Status:** In progress. BB-04 – BB-06 complete, BB-01 – BB-03 pending
+- **Branches:** `test/black-box-testing`, `test/black-box-equivalence-partitioning`
+- **Test Dates:** December 5–6, 2026
+- **Status:** Complete — all six black-box tests passed
 
 ## 1. Test Scope
 
@@ -19,7 +19,7 @@ Black-box testing verifies the resize behavior through the user interface, witho
 | OS | Windows 11 with WSL2 (Ubuntu) |
 | Runtime | Node.js 24, `npm run dev` (Vite) |
 | Browser | Microsoft Edge Version 158.0.4370.6 |
-| Verification tool | ImageMagick `identify` |
+| Verification tools | ImageMagick identify (BVA), Windows File Properties (EP) |
 | Test images | [source-2000x1000.jpg](evidence/black-box/source-2000x1000.jpg), [source-1000x500.jpg](evidence/black-box/source-1000x500.jpg) |
 
 ## 3. Requirements Under Test
@@ -35,7 +35,37 @@ Black-box testing verifies the resize behavior through the user interface, witho
 
 ## 4. Equivalence Partitioning (BB-01 – BB-03)
 
-_To be completed by @makayo._
+### Test Design
+
+| Partition | Representative value | Rationale |
+| --- | --- | --- |
+| Landscape image requiring reduction | 2000×1000 at 650 px | Width-based scaling |
+| Portrait image requiring reduction | 1000×2000 at 750 px | Height-based scaling |
+| Image smaller than maximum | 400×300 at 800 px | No upscaling |
+
+### Test Cases
+
+Tester: @makayo
+
+Test date: December 6, 2026.
+
+Preconditions: Application running at localhost:5173, quality set to 80%. Downloaded image dimensions verified using Windows File Properties.
+
+| ID | Technique | Requirement | Input and actions | Expected result | Actual result | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| BB-01 | Equivalence partitioning | REQ-1, REQ-2 | Upload 2000×1000, set 650 px, resize and download | 650×325 px | 650×325 px | Pass |
+| BB-02 | Equivalence partitioning | REQ-1, REQ-2 | Upload 1000×2000, set 750 px, resize and download | 375×750 px | 375×750 px | Pass |
+| BB-03 | Equivalence partitioning | REQ-3 | Upload 400×300, set 800 px, resize and download | 400×300 px | 400×300 px | Pass |
+
+### Evidence
+
+| Test ID | Source image | Preview | Download verification |
+| --- | --- | --- | --- |
+| BB-01 | [Source](evidence/black-box/BB-01-landscape-source-2000x1000.jpg) | [Preview](evidence/black-box/BB-01-preview.png) | [Dimensions](evidence/black-box/BB-01-dimensions.png) |
+| BB-02 | [Source](evidence/black-box/BB-02-portrait-source-1000x2000.jpg) | [Preview](evidence/black-box/BB-02-preview.png) | [Dimensions](evidence/black-box/BB-02-dimensions.png) |
+| BB-03 | [Source](evidence/black-box/BB-03-small-source-400x300.jpg) | [Preview](evidence/black-box/BB-03-preview.png) | [Dimensions](evidence/black-box/BB-03-dimensions.png) |
+
+All three equivalence partitioning tests passed.
 
 ## 5. Boundary Value Analysis (BB-04 – BB-06)
 
@@ -67,7 +97,7 @@ Downloaded files verified with `identify`:
 
 | ID | Title | Found during | Report |
 | --- | --- | --- | --- |
-| DEF-002 | Previous preview not cleared after new upload; Download button inactive | Exploratory testing after BB-05/BB-06 | `docs/defects/DEF-002.md` (in progress, branch `fix/def-002`) |
+| DEF-002 | Previous preview not cleared after new upload; Download button inactive | Exploratory testing after BB-05/BB-06 | `docs/defects/DEF-002.md` (corrected and retested, PR #12 merged) |
 
 ![DEF-002 stale preview](evidence/black-box/def-002-stale-preview.png)
 
@@ -75,7 +105,7 @@ Downloaded files verified with `identify`:
 
 | Executed | Passed | Failed |
 | --- | --- | --- |
-| 3 of 6 | 3 | 0 |
+| 6 of 6 | 6 | 0 |
 
 ## References
 
