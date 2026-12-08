@@ -6,9 +6,9 @@ AD361 Application Testing | Final Project
 
 - **Application:** Image Resizer
 - **Related Issue:** #9
-- **AI Tool:** ChatGPT
-- **Tester:** @makayo
-- **Date:** December 6, 2026
+- **AI Tools:** ChatGPT (AI-01, AI-02, AI-04), Perplexity (AI-03)
+- **Testers:** @makayo (AI-01, AI-02, AI-04), @livanho (AI-03)
+- **Dates:** December 6, 2026 (AI-01, AI-02, AI-04); December 7, 2026 (AI-03)
 
 ## 2. Objective
 
@@ -26,7 +26,7 @@ being accepted as testing results.
 | --- | --- | --- | --- |
 | AI-01 | Equivalence Partitioning | @makayo | Executed |
 | AI-02 | Coverage Analysis and Boundary Value Testing | @makayo | Executed |
-| AI-03 | Partner Contribution | Livan | Pending |
+| AI-03 | DEF-003 Root Cause Analysis and Correction | @livanho | Executed |
 | AI-04 | Negative Testing and Recovery | @makayo | Executed |
 
 ## 4. AI-01 — Equivalence Partitioning
@@ -199,9 +199,115 @@ Compression results are specific to the selected image
 and should not be generalized to every image format
 or source image.
 
-## 6. AI-03 — Partner Contribution
+## 6. AI-03 — DEF-003 Root Cause Analysis and Correction
 
-Reserved for Livan's AI-assisted testing activity.
+### Testing Context
+
+AI-04 negative testing found DEF-003: empty and corrupted
+JPEG files leave the application in the "Resizing..." state.
+The root cause, correction and retest were still pending.
+
+This activity used AI to support **defect management**:
+root cause analysis, a proposed correction, and an
+automated regression test.
+
+Context provided to the AI: the DEF-003 steps, expected and
+actual results, environment, the `handleFile` MIME check,
+and the full `processImage` source code.
+
+### Complete Prompt
+
+The complete prompt and the full, unedited response are in
+[`ai-transcripts/AI-03-prompt-and-response.md`](ai-transcripts/AI-03-prompt-and-response.md).
+
+Summary of the prompt's instructions:
+
+1. Identify the root cause, citing exact lines.
+2. Propose a minimal correction without changing the resize logic.
+3. Propose a Vitest + React Testing Library test that fails before the fix and passes after it.
+4. List other code paths that could leave processing stuck.
+5. Use only the code given and label assumptions.
+
+### AI Response Summary
+
+- **Root cause:** `processImage` sets `img.onload` but no
+  `img.onerror`. When decoding fails the browser fires `error`,
+  which is unhandled, so `setProcessing(false)` never runs.
+- **Correction:** add an `error` state, clear it at the start
+  of `processImage`, and add an `onerror` handler that resets
+  processing and shows a message (`role="alert"`).
+- **Test:** mock `Image` so it fires `onerror`, then expect an
+  alert and an enabled Resize button.
+- **Other paths:** exceptions inside `onload`, zero-dimension
+  images, a `null` blob with no feedback, and overlapping runs.
+
+### Human Evaluation and Application
+
+| AI suggestion | Decision | Reason |
+| --- | --- | --- |
+| Root cause: missing `img.onerror` | **Accepted** | Verified in `src/App.jsx`: `setProcessing(false)` is only reached inside `onload` → `toBlob` |
+| `onerror` handler + `error` state + `role="alert"` message | **Accepted** | Minimal, resize logic untouched |
+| Clear `error` at the start of `processImage` | **Accepted** | Also cleared on a new upload |
+| Reset `preview` / `downloadUrl` in `onerror` | **Rejected** | Redundant: the DEF-002 fix already clears them on every new upload |
+| Test using `userEvent` and `getByLabelText(/upload/i)` | **Revised** | `@testing-library/user-event` is not installed and the file input has no label. Rewritten as WB-05 using the existing mock and `#file-input` |
+| Test mocks `URL.createObjectURL` to load the file | **Rejected** | Incorrect assumption: `handleFile` uses `FileReader`, not object URLs |
+| Test imports `./App` | **Revised** | The project imports `../src/App.jsx` from `tests/` |
+| `canvasRef.current` could be `null` | **Rejected** | The `<canvas>` is always rendered, so the ref is set before Resize can be clicked |
+| `null` blob gives no user feedback | **Accepted as a finding** | Valid observation; recorded for future work, not part of DEF-003 |
+| Overlapping runs / `toBlob` never calling back | **Rejected** | Labeled as assumptions by the AI and not reproducible in testing |
+
+### Correction Implemented
+
+`src/App.jsx`:
+
+```jsx
+const [error, setError] = useState(null);
+// processImage
+setError(null);
+setProcessing(true);
+// ...
+img.onerror = () => {
+  setProcessing(false);
+  setError("This file could not be read as an image. Please choose a valid image.");
+};
+```
+
+The error message is rendered below the Resize button
+with `role="alert"`, and is cleared on a new upload.
+
+### Verified Results
+
+| ID | Type | Input | Expected | Actual | Status |
+| --- | --- | --- | --- | --- | --- |
+| WB-05 | Automated (white-box) | Mocked image that fails to decode | Alert shown, Resize enabled, no preview | As expected | Pass |
+| WB-05 (before fix) | Automated | Same test on the original code | Fails | Failed (alert never appeared) | Confirms the test detects DEF-003 |
+| NEG-02 retest | Manual | `NEG-02-empty.jpg` | Error message, button returns to "Resize" | As expected | Pass |
+| NEG-03 retest | Manual | `NEG-03-corrupted.jpg` | Error message, button returns to "Resize" | As expected | Pass |
+| NEG-04 regression | Manual | Valid 800×600 JPEG after the error | Resized normally, error cleared | As expected | Pass |
+| Regression | Automated | `npm test` | All tests pass | 7/7 passed | Pass |
+
+Evidence: [DEF-003 after fix](evidence/defects/def-003-after.png)
+
+### AI Output Assessment
+
+| Criterion | Evaluation |
+| --- | --- |
+| Accuracy | Root cause correct; test code had 3 incorrect assumptions |
+| Relevance | High |
+| Usefulness | High |
+| Decision | Accepted with revisions |
+| Defects corrected | 1 (DEF-003) |
+
+The AI found the root cause quickly and proposed a correct,
+minimal fix. Its test could not run as written because it
+assumed packages, labels and an upload mechanism that the
+project does not use. Comparing each claim with the actual
+code was necessary before accepting it.
+
+### AI Tool Disclosure
+
+Claude was used as a secondary assistant to cross-check the Perplexity response against the source code and to help draft this documentation. All results were executed and verified manually.
+
 
 ## 7. AI-04 — Negative Testing and Recovery
 
@@ -293,11 +399,10 @@ displaying appropriate error feedback.
 | Severity | Moderate (proposed) |
 | Priority | High (proposed) |
 | Affected tests | NEG-02 and NEG-03 |
-| Status | Open |
-| Suspected cause | Missing image decoding error handling |
-| Root cause verification | Pending |
-| Correction | Pending |
-| Retesting | Pending |
+| Status | Corrected and retested (see AI-03) |
+| Root cause | Missing `img.onerror` handler in `processImage` (verified in AI-03) |
+| Correction | `onerror` handler resets processing and shows an error message |
+| Retesting | NEG-02 and NEG-03 pass; WB-05 automated regression test passes |
 
 The application successfully processed a subsequent
 valid image, demonstrating recovery capability.
@@ -332,8 +437,9 @@ unverified root cause as a confirmed finding.
 | --- | --- | --- | --- | --- | --- |
 | AI-01 | 3 | 3 | 3 | 0 | 0 |
 | AI-02 | 3 | 2 | 2 | 0 | 0 |
+| AI-03 | 1 automated + 3 retests | 4 | 4 | 0 | 1 corrected |
 | AI-04 | 4 | 4 | 2 | 2 | 1 |
-| Total | 10 | 9 | 7 | 2 | 1 |
+| Total | 14 | 13 | 11 | 2 | 1 found, 1 corrected |
 
 QT-02 reused BB-01 and is excluded from the new
 execution count to avoid duplicate reporting.
@@ -364,10 +470,9 @@ human judgment, execution, or quality assurance.
 
 - AI did not independently execute the local application.
 - Compression results depend on source image characteristics.
-- The suspected root cause of DEF-003 remains unverified.
 - Additional drag-and-drop and combined-input testing
   scenarios were recommended but were not executed.
-- Partner testing results are pending.
+- A `null` blob from `toBlob` still gives no user feedback (identified in AI-03, not corrected).
 
 ## 11. References
 
@@ -402,3 +507,6 @@ recommendations and testing guidance.
 These sections are not verbatim conversation transcripts.
 Original prompts and complete responses must be retained
 separately where required by the project acceptance criteria.
+
+AI-03 includes the verbatim prompt and complete response in
+[`ai-transcripts/AI-03-prompt-and-response.md`](ai-transcripts/AI-03-prompt-and-response.md).

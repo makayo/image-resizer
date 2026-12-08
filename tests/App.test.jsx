@@ -8,11 +8,13 @@ const mockUrl = "blob:resized-image";
 let outputBytes;
 let imageWidth;
 let imageHeight;
+let imageFails;
 
 beforeEach(() => {
   outputBytes = 512;
   imageWidth = 800;
   imageHeight = 600;
+  imageFails = false;
 
   vi.stubGlobal(
     "Image",
@@ -22,7 +24,9 @@ beforeEach(() => {
 
       set src(value) {
         this.source = value;
-        queueMicrotask(() => this.onload?.());
+        queueMicrotask(() =>
+          imageFails ? this.onerror?.() : this.onload?.(),
+        );
       }
     },
   );
@@ -140,5 +144,24 @@ describe("White-box branch testing", () => {
     expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 400, 300);
     expect(canvas.width).toBe(400);
     expect(canvas.height).toBe(300);
+  });
+});
+
+describe("DEF-003 regression", () => {
+  it("WB-05: stops processing and shows an error when the image cannot be decoded", async () => {
+    imageFails = true;
+
+    const { container } = render(<App />);
+    const file = new File(["not an image"], "corrupted.jpg", { type: "image/jpeg" });
+    fireEvent.change(container.querySelector("#file-input"), {
+      target: { files: [file] },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Resize" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "could not be read as an image",
+    );
+    expect(screen.getByRole("button", { name: "Resize" })).toBeEnabled();
+    expect(screen.queryByAltText("Resized preview")).not.toBeInTheDocument();
   });
 });

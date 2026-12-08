@@ -233,7 +233,7 @@ error handling, and application recovery.
 
 ### DEF-003 — Invalid Images Cause Unresolved Resizing State
 
-- **Status:** Open
+- **Status:** Corrected and retested (AI-03, @livanho)
 - **Proposed severity:** Moderate
 - **Proposed priority:** High
 - **Affected tests:** NEG-02 and NEG-03
@@ -241,10 +241,15 @@ error handling, and application recovery.
   error feedback, and the processing state is reset.
 - **Actual:** Invalid images are accepted and the application
   remains in the Resizing state during observation.
-- **Suspected cause:** Missing image decoding error handling.
-- **Root cause:** Pending source code inspection.
-- **Correction:** Pending.
-- **Retesting:** Pending.
+- **Root cause:** `processImage` in `src/App.jsx` has no
+  `img.onerror` handler, so `setProcessing(false)` is never
+  called when decoding fails.
+- **Correction:** Added an `onerror` handler that resets the
+  processing state and shows an error message.
+- **Retesting:** NEG-02 and NEG-03 now show the error message
+  and the Resize button is re-enabled. NEG-04 still passes.
+  Automated regression test WB-05 added.
+  See [AI_PROMPT_LOG.md, AI-03](AI_PROMPT_LOG.md).
 
 ### Execution Summary
 

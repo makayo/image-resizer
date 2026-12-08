@@ -9,6 +9,7 @@ export default function ImageResizer() {
   const [maxDim, setMaxDim] = useState(500);
   const [processing, setProcessing] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState(null);
+  const [error, setError] = useState(null);
   const canvasRef = useRef(null);
 
   const handleFile = useCallback((e) => {
@@ -20,6 +21,7 @@ export default function ImageResizer() {
     reader.onload = (ev) => {
       setImage(ev.target.result);
       setPreview(null);
+      setError(null);
       setDownloadUrl(null);
       setOutputSize(0);
     };
@@ -28,6 +30,7 @@ export default function ImageResizer() {
 
   const processImage = useCallback(() => {
     if (!image) return;
+    setError(null);
     setProcessing(true);
     const img = new Image();
     img.onload = () => {
@@ -56,6 +59,10 @@ export default function ImageResizer() {
         "image/jpeg",
         quality,
       );
+    };
+    img.onerror = () => {
+      setProcessing(false);
+      setError("This file could not be read as an image. Please choose a valid image.");
     };
     img.src = image;
   }, [image, quality, maxDim]);
@@ -180,6 +187,12 @@ export default function ImageResizer() {
           >
             {processing ? "Resizing..." : "Resize"}
           </button>
+
+          {error && (
+            <p role="alert" style={{ color: "#f87171", fontSize: "0.875rem", marginBottom: "1rem" }}>
+              {error}
+            </p>
+          )}
 
           {outputSize > 0 && (
             <div
